@@ -1,0 +1,29 @@
+VnE Downloader: cách cài và mở lần đầu
+=================================
+
+Yêu cầu: Mac chip Apple (M1 trở lên), macOS 14 Sonoma trở lên.
+Không cần cài Homebrew, yt-dlp hay ffmpeg.
+
+1. Kéo "VnE Downloader.app" vào thư mục Applications (Ứng dụng).
+2. Mở app. macOS báo "Apple không thể xác minh..." thì bấm "Xong" (Done),
+   KHÔNG bấm "Chuyển vào Thùng rác".
+3. Mở Cài đặt hệ thống (System Settings) > Quyền riêng tư & Bảo mật (Privacy & Security),
+   kéo xuống cuối, ở dòng "VnE Downloader đã bị chặn" bấm "Vẫn mở" (Open Anyway), nhập mật khẩu máy.
+4. Lần mở đầu tiên app tự tải bộ công cụ (khoảng nửa phút, cần mạng).
+   Từ lần sau mở là dùng được ngay.
+
+Khi tải video cần đăng nhập (Facebook, Instagram)
+-------------------------------------------------
+Bài công khai thì tải được ngay. Bài riêng tư hoặc nhóm kín:
+1. Đăng nhập sẵn trong trình duyệt, chọn trình duyệt đó ở "Lấy đăng nhập từ".
+2. macOS có thể chặn app đọc trình duyệt. App sẽ hiện nút "Cấp quyền…": bấm vào,
+   bật VnE Downloader trong Quyền truy cập toàn bộ ổ đĩa (Full Disk Access), mở lại app.
+   Quyền này cho app đọc mọi file trên máy, nên chỉ bật khi cần. Sau khi cập nhật app
+   có thể phải bật lại.
+macOS hỏi mật khẩu để đọc đăng nhập của trình duyệt thì bấm "Luôn cho phép" (Always Allow).
+
+Cập nhật
+--------
+Khi mở (tối đa mỗi ngày một lần), app tự nâng cấp yt-dlp, gallery-dl, ffmpeg
+và hỏi nếu có bản VnE Downloader mới.
+Kiểm tra ngay: nút "Kiểm tra cập nhật" ở cuối cửa sổ.

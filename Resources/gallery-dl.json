@@ -1,0 +1,16 @@
+{
+  "extractor": {
+    "filename": "[{category}]_[{username|account|uploader|channel|author[name]|user[name]|owner[name]|subcategory}]_{date|_now:%Y-%m-%d}_{id|post_id|media_id|tweet_id|shortcode|post_shortcode|filename|_lit[file]}_{num|index|_lit[1]:>02}.{extension}",
+    "path-restrict": "unix",
+    "skip": true,
+    "retries": 10,
+    "sleep-retries": "exp=2-30",
+    "instagram": {
+      "videos": "ytdl",
+      "previews": false,
+      "wd": false,
+      "warn-images": true,
+      "warn-videos": true
+    }
+  }
+}
