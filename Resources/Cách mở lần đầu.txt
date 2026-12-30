@@ -23,6 +23,8 @@ Bài công khai thì tải được ngay. Bài riêng tư hoặc nhóm kín:
    bật VnE Downloader trong Quyền truy cập toàn bộ ổ đĩa (Full Disk Access), mở lại app.
    Quyền này cho app đọc mọi file trên máy, nên chỉ bật khi cần. Sau khi cập nhật app
    có thể phải bật lại.
+Tải không được thì bấm "Cách xử lý…" ở mục bị lỗi: app nói rõ thiếu gì và cách làm.
+Nhóm kín: tài khoản đã đăng nhập phải là thành viên của nhóm.
 macOS hỏi mật khẩu để đọc đăng nhập của trình duyệt thì bấm "Luôn cho phép" (Always Allow).
 
 Cập nhật

@@ -43,13 +43,18 @@ enum BrowserAccess {
     ]
     static func check(_ browser: String) -> BrowserAccess {
         if browser.isEmpty { return .ok }
-        guard let path = ExtraBrowser.named(browser)?.folder ?? folders[browser].map({ Tools.home + "/Library/" + $0 }) else { return .missing }
+        guard let path = path(browser) else { return .missing }
         // Chỉ liệt kê tên trong thư mục để biết có quyền hay không, không đọc nội dung.
         guard let d = opendir(path) else { return errno == ENOENT ? .missing : .blocked }
         closedir(d)
         return .ok
     }
-    static func name(_ browser: String) -> String { ExtraBrowser.named(browser)?.name ?? browser.capitalized }
+    static func path(_ browser: String) -> String? {
+        ExtraBrowser.named(browser)?.folder ?? folders[browser].map { Tools.home + "/Library/" + $0 }
+    }
+    static func name(_ browser: String) -> String {
+        ExtraBrowser.named(browser)?.name ?? (folders[browser] == nil ? "trình duyệt đã chọn" : browser.capitalized)
+    }
     static func openSettings() {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!)
     }

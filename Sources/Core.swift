@@ -72,6 +72,7 @@ struct DownloadOptions {
     var playlist = false
     var browserCookies = false
     var browser = "chrome"       // rỗng = không dùng đăng nhập
+    var loginAlways = false      // riêng một mục: dùng đăng nhập dù là trang nào
     var section: Section?
     var exactCut = false
     var photosOnly = false       // chỉ dùng cho gdl
@@ -87,7 +88,7 @@ struct DownloadOptions {
         // Mốc thời gian chỉ có nghĩa với một video, nên cắt đoạn thì không lấy playlist.
         if mode.hasPlaylist && (!playlist || section != nil) { a.append("--no-playlist") }
         let login = Mode.needsLogin(url)
-        if mode.hasCookieToggle && (browserCookies || (login && BrowserAccess.check(browser) == .ok)) && !browser.isEmpty { a += ["--cookies-from-browser", ExtraBrowser.named(browser)?.spec ?? browser] }
+        if mode.hasCookieToggle && (browserCookies || loginAlways || (login && BrowserAccess.check(browser) == .ok)) && !browser.isEmpty { a += ["--cookies-from-browser", ExtraBrowser.named(browser)?.spec ?? browser] }
         if mode.hasCookieToggle && login { a += ["--referer", "https://www.facebook.com/"] }
         if mode.hasSections, let section {
             a += ["--download-sections", section.argument]
@@ -211,7 +212,8 @@ final class Job: ObservableObject, Identifiable {
     let kind: Kind
     let folder: String
     let function: String
-    let arguments: [String]
+    private(set) var arguments: [String]
+    private var options: DownloadOptions?
     var section: Section?
     var environment: [String: String] = [:]
     private var browser = ""
@@ -222,7 +224,8 @@ final class Job: ObservableObject, Identifiable {
     @Published var speed = ""
     @Published var files: [String] = []
     @Published var log: [String] = []
-    @Published var needsAccess = false         // macOS chặn đọc đăng nhập của trình duyệt
+    @Published var login: LoginIssue?          // cần đăng nhập: lý do và cách xử lý
+    var needsAccess: Bool { login?.cause == .blocked }
 
     var onFinish: (() -> Void)?
     private var process: Process?
@@ -248,11 +251,13 @@ final class Job: ObservableObject, Identifiable {
         let j = Job(kind: .download(mode, url: url), folder: folder, function: mode.function,
                     arguments: [url] + options.arguments(for: mode, url: url))
         j.section = mode.hasSections ? options.section : nil
+        j.options = options
         // Không đọc được đăng nhập thì vẫn thử tải: nhiều bài công khai không cần. Người dùng tự bật đăng nhập thì giữ nguyên để báo lỗi rõ.
         let usable = !mode.hasCookieToggle && BrowserAccess.check(options.browser) == .ok
         j.browser = options.browser
         let extra = ExtraBrowser.named(options.browser)
-        j.environment = ["LAM_BROWSER": usable ? extra?.spec ?? options.browser : "", "LAM_KEYCHAIN": extra?.keychain ?? "", "LAM_SUFFIX": j.section?.suffix ?? "",
+        j.environment = ["LAM_BROWSER": usable ? extra?.spec ?? options.browser : "", "LAM_KEYCHAIN": extra?.keychain ?? "",
+                         "LAM_LOGIN_ALL": options.loginAlways ? "1" : "", "LAM_SUFFIX": j.section?.suffix ?? "",
                          "LAM_PHOTOS_ONLY": options.photosOnly ? "1" : "",
                          "LAM_NAME": options.name.ytDlp(), "LAM_GDL_NAME": options.name.galleryDl(url: url),
                          "LAM_LETTERS": options.name.letters.rawValue]
@@ -293,7 +298,15 @@ final class Job: ObservableObject, Identifiable {
     func reset() {
         state = .waiting; progress = nil; status = "Đang chờ"; speed = ""; files = []; log = []
         candidates = []; lastError = nil; lastLineWasProgress = false
-        parts = 1; part = 0; item = ""; duration = 0; counts = [:]; cancelRequested = false; originalNote = ""; converting = false; converted = []; needsAccess = false
+        parts = 1; part = 0; item = ""; duration = 0; counts = [:]; cancelRequested = false; originalNote = ""; converting = false; converted = []; login = nil
+    }
+
+    /// Tính lại lệnh khi thử lại: quyền đọc trình duyệt có thể đã đổi, hoặc dùng trình duyệt khác.
+    func refresh(browser new: String? = nil) {
+        guard case .download(let mode, let url) = kind, var o = options else { return }
+        if let new { o.browser = new; o.loginAlways = true }
+        let j = Job.download(mode, url: url, folder: folder, options: o)
+        options = o; arguments = j.arguments; environment = j.environment; browser = j.browser
     }
 
     func start() {
@@ -417,7 +430,7 @@ final class Job: ObservableObject, Identifiable {
         if line.hasPrefix("KEPT (duration") { originalNote = " · giữ bản gốc vì thời lượng hoặc số luồng không khớp" }
         else if line.hasPrefix("KEPT (already there") { originalNote = " · đã chuyển cho Premiere, giữ bản gốc có từ trước" }
         else if line.hasPrefix("KEPT (") { originalNote = " · giữ bản gốc vì không chuyển được vào Thùng rác" }
-        if line.hasPrefix("File not found") || line.hasPrefix("ERROR:") || line.contains("[error]") || line.hasPrefix("FAILED") || line.hasPrefix("Skip (output exists)") {
+        if line.hasPrefix("File not found") || line.hasPrefix("ERROR:") || line.hasPrefix("yt-dlp: error:") || line.contains("[error]") || line.hasPrefix("FAILED") || line.hasPrefix("Skip (output exists)") {
             lastError = line
         }
         return false
@@ -464,16 +477,13 @@ final class Job: ObservableObject, Identifiable {
 
     private var isDownload: Bool { if case .download = kind { return true }; return false }
 
-    /// Trang cần đăng nhập nhưng app không đọc được trình duyệt đã chọn.
-    private func accessProblem() -> String? {
-        let name = BrowserAccess.name(browser)
-        switch BrowserAccess.check(browser) {
-        case .blocked:
-            needsAccess = true
-            return "Cần đăng nhập, nhưng macOS chưa cho app đọc \(name). Bấm Cấp quyền, bật VnE Downloader rồi mở lại app."
-        case .missing: return "Cần đăng nhập, nhưng không thấy \(name) trên máy này. Chọn trình duyệt khác ở “Lấy đăng nhập từ”."
-        case .ok: return nil
-        }
+    private func loginProblem(_ error: String) -> String? {
+        guard case .download(let mode, let url) = kind else { return nil }
+        let used = mode.hasCookieToggle ? arguments.contains("--cookies-from-browser")
+            : environment["LAM_BROWSER"]?.isEmpty == false && (Mode.needsLogin(url) || options?.loginAlways == true)
+        let i = LoginIssue.diagnose(error: error, log: log, url: url, browser: browser, used: used)
+        login = i
+        return i.summary
     }
 
     private func explain(_ e: String?) -> String {
@@ -482,15 +492,11 @@ final class Job: ObservableObject, Identifiable {
         if l.hasPrefix("file not found") { return "Không còn file gốc để chuyển." }
         if l.contains("requested format is not available") { return "Video này không có bản phù hợp. Thử “Nét nhất cho Premiere”." }
         if l.contains("unsupported url") { return "Công cụ này không hỗ trợ link đó. Thử kiểu tải khác." }
-if l.contains("keyring") || (l.contains("could not find") && l.contains("cookies")) || l.contains("operation not permitted") {
-            return accessProblem() ?? "Không đọc được đăng nhập của \(BrowserAccess.name(browser)). Mở trình duyệt đó, đăng nhập trang này rồi thử lại."
-        }
+        if l.contains("keyring") || (l.contains("could not find") && l.contains("cookies"))
+            || (l.contains("operation not permitted") && BrowserAccess.check(browser) == .blocked), let m = loginProblem(e) { return m }
         if l.contains("no video in this post") || l.contains("no video formats") { return "Bài này không có video. Thử “Ảnh / bộ sưu tập”." }
         if l.contains("file name too long") { return "Tên file quá dài với ổ này. Giảm “Tiêu đề dài tối đa” ở phần Tên file." }
-        if l.contains("not a bot") { return "YouTube đang tạm chặn mạng này. Bật “Dùng đăng nhập của trình duyệt”, hoặc đợi một lúc rồi thử lại." }
-        if l.contains("sign in") || l.contains("log in") || l.contains("login") || l.contains("cookies") || l.contains("private video") || l.contains("is private") {
-            return accessProblem() ?? "Trang yêu cầu đăng nhập, hoặc tài khoản không xem được bài này. Đăng nhập trong trình duyệt rồi chọn trình duyệt đó ở Tuỳ chọn."
-        }
+        if LoginIssue.matches(e), let m = loginProblem(e) { return m }
         if l.contains("(convert)") { return "Chuyển H.264 không thành, đã giữ bản tải về. Mở nhật ký để xem." }
         if l.contains("(probe)") { return "File tải về không đọc được. Mở nhật ký để xem." }
         if l.contains("output exists") { return "Đã có bản _encoded.mp4, không ghi đè." }
@@ -533,7 +539,10 @@ final class JobQueue: ObservableObject {
         jobs.insert(contentsOf: new, at: 0)
         pump()
     }
-    func retry(_ j: Job) { j.reset(); objectWillChange.send(); pump() }
+    func retry(_ j: Job, browser: String? = nil) {
+        // Vừa được hướng dẫn đăng nhập thì lần này phải dùng đăng nhập đó, dù là trang nào.
+        let use = browser ?? (j.login?.cause == .signedOut ? j.login?.browser : nil)
+        j.reset(); j.refresh(browser: use); objectWillChange.send(); pump() }
     func remove(_ j: Job) { guard !j.isActive else { return }; jobs.removeAll { $0.id == j.id } }
     func clearFinished() { jobs.removeAll { !$0.isActive } }
     func cancelAll() {

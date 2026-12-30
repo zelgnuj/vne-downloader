@@ -27,7 +27,7 @@ Chọn thư mục, dán link (mỗi dòng một link), chọn kiểu tải, bấ
 - **Chỉ tải một đoạn:** nhập mốc như `1:23` tới `2:10`.
 - **Tên file…** (trên nút Tải về): đặt tên theo kênh, tiêu đề, ngày; giữ hoặc bỏ dấu tiếng Việt; giới hạn độ dài.
 - **Tab Chuyển H.264** (⌘2): thả video hoặc thư mục vào để chuyển.
-- **Bài riêng tư trên Facebook, Instagram:** cần đăng nhập trong trình duyệt và cho phép app đọc trình duyệt đó. App hiện nút **Cấp quyền…** khi cần.
+- **Bài riêng tư trên Facebook, Instagram:** cần đăng nhập trong trình duyệt và cho phép app đọc trình duyệt đó. Tải không được thì bấm **Cách xử lý…** ở mục bị lỗi. Nhóm kín thì tài khoản phải là thành viên.
 
 Chỉ tải nội dung bạn có quyền sử dụng.
 

@@ -246,7 +246,7 @@ struct DownloadForm: View {
                                         Button("Cấp quyền…") { BrowserAccess.openSettings() }.controlSize(.small)
                                     }.font(.caption).foregroundStyle(.secondary)
                                 } else {
-                                    Text("Link Facebook, Instagram tự dùng đăng nhập bên dưới.").font(.caption).foregroundStyle(.secondary)
+                                    Text(urls.contains { $0.contains("facebook.com/groups/") } ? "Bài trong nhóm kín cần tài khoản đã vào nhóm. App tự dùng đăng nhập bên dưới." : "Link Facebook, Instagram tự dùng đăng nhập bên dưới.").font(.caption).foregroundStyle(.secondary)
                                 }
                             }
                             if !mode.hasCookieToggle || browserCookies || urls.contains(where: Mode.needsLogin) {
@@ -504,6 +504,7 @@ struct JobRow: View {
     @ObservedObject var job: Job
     let queue: JobQueue
     @State private var showLog = false
+    @State private var showLogin = false
     @AppStorage("trashOriginals") private var trashOriginals = false
 
     private var statusColor: Color {
@@ -565,9 +566,9 @@ struct JobRow: View {
                     NSWorkspace.shared.activateFileViewerSelecting(job.files.map { URL(fileURLWithPath: $0) })
                 }
             }
-            if job.needsAccess {
-                Button("Cấp quyền…") { BrowserAccess.openSettings() }.controlSize(.small)
-                    .help("Mở Cài đặt hệ thống, mục Quyền truy cập toàn bộ ổ đĩa")
+            if job.state == .failed, let issue = job.login {
+                Button("Cách xử lý…") { showLogin = true }.controlSize(.small)
+                    .popover(isPresented: $showLogin, arrowEdge: .bottom) { LoginHelp(issue: issue, job: job, queue: queue) }
             }
             if job.state == .failed || job.state == .cancelled { icon("arrow.clockwise", "Thử lại") { queue.retry(job) } }
             icon(showLog ? "text.alignleft" : "text.justify.left", "Nhật ký") { showLog.toggle() }
@@ -578,6 +579,49 @@ struct JobRow: View {
     private func icon(_ name: String, _ label: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) { Image(systemName: name).frame(width: 22, height: 22).contentShape(.rect) }
             .buttonStyle(.borderless).help(label).accessibilityLabel(label)
+    }
+}
+
+/// Hướng dẫn khi bài cần đăng nhập, kèm nút làm ngay được.
+struct LoginHelp: View {
+    let issue: LoginIssue
+    let job: Job
+    let queue: JobQueue
+    @AppStorage("browser") private var browser = "chrome"
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(issue.summary).font(.headline).fixedSize(horizontal: false, vertical: true)
+            if let s = issue.suggestion {
+                VStack(alignment: .leading, spacing: 6) {
+                    if issue.cause != .unused {
+                        Text("\(BrowserAccess.name(s)) trên máy này đang đăng nhập \(issue.site).").fixedSize(horizontal: false, vertical: true)
+                    }
+                    Button("Dùng \(BrowserAccess.name(s)) và thử lại") {
+                        browser = s; dismiss(); queue.retry(job, browser: s)
+                    }.buttonStyle(.borderedProminent).tint(Brand.red)
+                }
+                if issue.cause != .unused { Text("Hoặc:").foregroundStyle(.secondary) }
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(Array(issue.steps.enumerated()), id: \.offset) { n, step in
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text("\(n + 1).").foregroundStyle(.secondary).monospacedDigit()
+                        Text(step).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            HStack {
+                if issue.cause == .blocked {
+                    Button("Cấp quyền…") { BrowserAccess.openSettings() }.help("Mở Cài đặt hệ thống, mục Quyền truy cập toàn bộ ổ đĩa")
+                }
+                if issue.canOpen { Button("Mở link trong \(BrowserAccess.name(issue.browser))") { issue.open() } }
+                Button("Sao chép link") {
+                    NSPasteboard.general.clearContents(); NSPasteboard.general.setString(issue.url, forType: .string)
+                }
+            }.controlSize(.small)
+        }
+        .padding(16).frame(width: 360, alignment: .leading)
     }
 }
 

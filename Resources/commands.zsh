@@ -82,10 +82,11 @@ _lam_gdl() {
   case "$url" in
     *instagram.com/*)
       login=("${_media_cookie_args[@]}")
-      if cookie="$(_media_ig_cookie)"; then cookie_args=(--cookies "$cookie")
+      if [[ "${LAM_LOGIN_ALL:-}" != 1 ]] && cookie="$(_media_ig_cookie)"; then cookie_args=(--cookies "$cookie")
       else cookie_args=("${login[@]}"); fi ;;
     *facebook.com/*|*fb.watch/*)
       login=("${_media_cookie_args[@]}"); cookie_args=("${login[@]}") ;;
+    *) [[ "${LAM_LOGIN_ALL:-}" == 1 ]] && { login=("${_media_cookie_args[@]}"); cookie_args=("${login[@]}") } ;;
   esac
   [[ "${LAM_PHOTOS_ONLY:-}" == 1 ]] &&
     only=(--filter 'extension not in ("mp4", "webm", "mov", "m4v", "mkv", "avi", "flv", "ts", "m3u8", "mpd", "mp3", "m4a")')
