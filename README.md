@@ -10,7 +10,7 @@ Yêu cầu: Mac chip Apple, macOS 14 trở lên. Không cần cài Homebrew, yt-
 2. Lần đầu mở: bấm **Xong** ở thông báo của macOS, vào **Cài đặt hệ thống › Quyền riêng tư & Bảo mật**, bấm **Vẫn mở**.
 3. App tự tải bộ công cụ, khoảng nửa phút, cần mạng.
 
-Khi mở (tối đa mỗi ngày một lần), app tự nâng cấp yt-dlp, gallery-dl, ffmpeg và hỏi nếu có bản app mới.
+Mỗi ngày một lần, kể cả khi để app mở liên tục, app tự nâng cấp yt-dlp, gallery-dl, ffmpeg và hỏi nếu có bản app mới.
 
 ## Cách dùng
 

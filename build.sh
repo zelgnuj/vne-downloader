@@ -18,7 +18,7 @@ fi
 cp Resources/Info.plist Resources/AppIcon.icns "$APP/Contents/"
 mv "$APP/Contents/AppIcon.icns" "$APP/Contents/Resources/"
 cp Resources/commands.zsh Resources/gallery-dl.json Resources/ten-* Vendor/FFMPEG-LICENSE.txt Vendor/UV-LICENSE.txt "$APP/Contents/Resources/"
-cp Vendor/ffmpeg Vendor/ffprobe Vendor/uv "$APP/Contents/Resources/bin/"
+cp Vendor/ffmpeg Vendor/ffprobe Vendor/uv Resources/security "$APP/Contents/Resources/bin/"
 chmod 755 "$APP/Contents/Resources/bin/"*
 xattr -cr "$APP"
 for f in ffmpeg ffprobe uv; do codesign --force --sign - "$APP/Contents/Resources/bin/$f" 2>/dev/null; done

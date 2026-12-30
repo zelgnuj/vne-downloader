@@ -34,7 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static let tools = Tools()
     static let updater = Updater(queue: queue, tools: tools)
     func applicationDidFinishLaunching(_ n: Notification) {
-        Task { await Self.updater.launch() }
+        Task { await Self.updater.launch(); await Self.updater.watch() }
         Self.queue.onIdle = { if !NSApp.isActive { NSApp.requestUserAttention(.informationalRequest) } }
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { true }
@@ -240,7 +240,7 @@ struct DownloadForm: View {
                             if mode.hasCookieToggle && !browserCookies && urls.contains(where: Mode.needsLogin) {
                                 if BrowserAccess.check(browser) == .blocked {
                                     HStack {
-                                        Text("macOS chưa cho app đọc \(browser.capitalized), nên chỉ tải được bài công khai.")
+                                        Text("macOS chưa cho app đọc \(BrowserAccess.name(browser)), nên chỉ tải được bài công khai.")
                                             .fixedSize(horizontal: false, vertical: true)
                                         Spacer()
                                         Button("Cấp quyền…") { BrowserAccess.openSettings() }.controlSize(.small)
@@ -256,6 +256,7 @@ struct DownloadForm: View {
                                     Text("Firefox").tag("firefox")
                                     Text("Edge").tag("edge")
                                     Text("Brave").tag("brave")
+                                    ForEach(ExtraBrowser.all) { Text($0.name).tag($0.id) }
                                     Divider()
                                     Text("Không dùng").tag("")
                                 }

@@ -15,7 +15,10 @@ Không cần cài Homebrew, yt-dlp hay ffmpeg.
 Khi tải video cần đăng nhập (Facebook, Instagram)
 -------------------------------------------------
 Bài công khai thì tải được ngay. Bài riêng tư hoặc nhóm kín:
-1. Đăng nhập sẵn trong trình duyệt, chọn trình duyệt đó ở "Lấy đăng nhập từ".
+1. Đăng nhập sẵn trong trình duyệt. Dán link vào app, rồi ở phần "Tuỳ chọn" bên dưới
+   chọn trình duyệt đó ở mục "Lấy đăng nhập từ". Mục này chỉ hiện sau khi dán link
+   Facebook, Instagram, khi bật "Dùng đăng nhập của trình duyệt", hoặc khi chọn kiểu Ảnh.
+   Cốc Cốc và các trình duyệt nhân Chromium khác đã cài cũng có trong danh sách.
 2. macOS có thể chặn app đọc trình duyệt. App sẽ hiện nút "Cấp quyền…": bấm vào,
    bật VnE Downloader trong Quyền truy cập toàn bộ ổ đĩa (Full Disk Access), mở lại app.
    Quyền này cho app đọc mọi file trên máy, nên chỉ bật khi cần. Sau khi cập nhật app
@@ -24,6 +27,6 @@ macOS hỏi mật khẩu để đọc đăng nhập của trình duyệt thì b�
 
 Cập nhật
 --------
-Khi mở (tối đa mỗi ngày một lần), app tự nâng cấp yt-dlp, gallery-dl, ffmpeg
+Mỗi ngày một lần khi đang mở, app tự nâng cấp yt-dlp, gallery-dl, ffmpeg
 và hỏi nếu có bản VnE Downloader mới.
 Kiểm tra ngay: nút "Kiểm tra cập nhật" ở cuối cửa sổ.

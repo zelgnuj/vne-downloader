@@ -87,7 +87,7 @@ struct DownloadOptions {
         // Mốc thời gian chỉ có nghĩa với một video, nên cắt đoạn thì không lấy playlist.
         if mode.hasPlaylist && (!playlist || section != nil) { a.append("--no-playlist") }
         let login = Mode.needsLogin(url)
-        if mode.hasCookieToggle && (browserCookies || (login && BrowserAccess.check(browser) == .ok)) && !browser.isEmpty { a += ["--cookies-from-browser", browser] }
+        if mode.hasCookieToggle && (browserCookies || (login && BrowserAccess.check(browser) == .ok)) && !browser.isEmpty { a += ["--cookies-from-browser", ExtraBrowser.named(browser)?.spec ?? browser] }
         if mode.hasCookieToggle && login { a += ["--referer", "https://www.facebook.com/"] }
         if mode.hasSections, let section {
             a += ["--download-sections", section.argument]
@@ -251,7 +251,8 @@ final class Job: ObservableObject, Identifiable {
         // Không đọc được đăng nhập thì vẫn thử tải: nhiều bài công khai không cần. Người dùng tự bật đăng nhập thì giữ nguyên để báo lỗi rõ.
         let usable = !mode.hasCookieToggle && BrowserAccess.check(options.browser) == .ok
         j.browser = options.browser
-        j.environment = ["LAM_BROWSER": usable ? options.browser : "", "LAM_SUFFIX": j.section?.suffix ?? "",
+        let extra = ExtraBrowser.named(options.browser)
+        j.environment = ["LAM_BROWSER": usable ? extra?.spec ?? options.browser : "", "LAM_KEYCHAIN": extra?.keychain ?? "", "LAM_SUFFIX": j.section?.suffix ?? "",
                          "LAM_PHOTOS_ONLY": options.photosOnly ? "1" : "",
                          "LAM_NAME": options.name.ytDlp(), "LAM_GDL_NAME": options.name.galleryDl(url: url),
                          "LAM_LETTERS": options.name.letters.rawValue]
@@ -465,7 +466,7 @@ final class Job: ObservableObject, Identifiable {
 
     /// Trang cần đăng nhập nhưng app không đọc được trình duyệt đã chọn.
     private func accessProblem() -> String? {
-        let name = browser.capitalized
+        let name = BrowserAccess.name(browser)
         switch BrowserAccess.check(browser) {
         case .blocked:
             needsAccess = true
@@ -482,7 +483,7 @@ final class Job: ObservableObject, Identifiable {
         if l.contains("requested format is not available") { return "Video này không có bản phù hợp. Thử “Nét nhất cho Premiere”." }
         if l.contains("unsupported url") { return "Công cụ này không hỗ trợ link đó. Thử kiểu tải khác." }
 if l.contains("keyring") || (l.contains("could not find") && l.contains("cookies")) || l.contains("operation not permitted") {
-            return accessProblem() ?? "Không đọc được đăng nhập của \(browser.capitalized). Mở trình duyệt đó, đăng nhập trang này rồi thử lại."
+            return accessProblem() ?? "Không đọc được đăng nhập của \(BrowserAccess.name(browser)). Mở trình duyệt đó, đăng nhập trang này rồi thử lại."
         }
         if l.contains("no video in this post") || l.contains("no video formats") { return "Bài này không có video. Thử “Ảnh / bộ sưu tập”." }
         if l.contains("file name too long") { return "Tên file quá dài với ổ này. Giảm “Tiêu đề dài tối đa” ở phần Tên file." }

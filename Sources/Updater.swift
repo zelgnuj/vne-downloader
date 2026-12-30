@@ -11,9 +11,9 @@ final class Updater: ObservableObject {
     let queue: JobQueue
     let tools: Tools
     @Published var message: String?          // việc đang làm, hiện ở chân cửa sổ
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
 
-    init(queue: JobQueue, tools: Tools) { self.queue = queue; self.tools = tools }
+    init(queue: JobQueue, tools: Tools, defaults: UserDefaults = .standard) { self.queue = queue; self.tools = tools; self.defaults = defaults }
 
     static var currentVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
@@ -21,14 +21,33 @@ final class Updater: ObservableObject {
 
     struct Release { let version: String, notes: String, zip: URL }
 
-    /// Khi mở app: cài công cụ nếu thiếu; mỗi ngày một lần tự nâng công cụ và hỏi nếu app có bản mới.
+    /// Khi mở app: cài công cụ nếu thiếu, rồi kiểm tra cập nhật nếu đã đến hạn.
     func launch() async {
         queue.held = true
         await tools.prepare()
         queue.held = false
-        guard tools.state == .ready else { return }
-        if let last = defaults.object(forKey: "lastUpdateCheck") as? Date, Date().timeIntervalSince(last) < 20 * 3600 { return }
+        await checkIfDue()
+    }
+
+    /// Chạy suốt lúc app mở: cứ mỗi giờ xem đã đến hạn kiểm tra hằng ngày chưa.
+    /// Đang có việc tải hoặc mất mạng thì giờ sau thử lại.
+    func watch(every interval: Duration = .seconds(3600)) async {
+        while !Task.isCancelled {
+            try? await Task.sleep(for: interval)
+            await checkIfDue()
+        }
+    }
+
+    private func checkIfDue() async {
+        guard tools.state == .ready, queue.active == 0,
+              Self.isDue(last: defaults.object(forKey: "lastUpdateCheck") as? Date) else { return }
         await check(userInitiated: false)
+    }
+
+    /// Hạn 20 giờ để người mở app mỗi sáng sớm muộn khác nhau vẫn được kiểm tra hằng ngày.
+    nonisolated static func isDue(last: Date?, now: Date = Date()) -> Bool {
+        guard let last else { return true }
+        return abs(now.timeIntervalSince(last)) >= 20 * 3600
     }
 
     func check(userInitiated: Bool) async {

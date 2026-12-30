@@ -1,0 +1,7 @@
+#!/bin/zsh -f
+# yt-dlp và gallery-dl chỉ biết tên khoá Keychain của vài trình duyệt. Với trình duyệt nhân Chromium khác,
+# app đặt LAM_KEYCHAIN là tên khoá đúng; mọi trường hợp còn lại chuyển nguyên cho lệnh security của macOS.
+if [[ -n "${LAM_KEYCHAIN:-}" && "$1" == find-generic-password ]]; then
+  exec /usr/bin/security find-generic-password -w -s "$LAM_KEYCHAIN"
+fi
+exec /usr/bin/security "$@"
