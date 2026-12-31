@@ -318,6 +318,13 @@ struct SectionEditor: View {
     let canBeExact: Bool
     let manyLinks: Bool
 
+    /// Tìm đoạn theo id, không theo vị trí: ô đang có con trỏ còn đọc lại giá trị một lần sau khi đoạn bị xoá,
+    /// nếu dùng ForEach($cuts) thì lần đọc đó vượt quá mảng và app văng.
+    private func field(_ id: UUID, _ part: WritableKeyPath<CutInput, String>) -> Binding<String> {
+        Binding { cuts.first { $0.id == id }?[keyPath: part] ?? "" }
+        set: { v in if let i = cuts.firstIndex(where: { $0.id == id }) { cuts[i][keyPath: part] = v } }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
@@ -325,11 +332,11 @@ struct SectionEditor: View {
                 Spacer()
                 Button(cuts.isEmpty ? "Chọn đoạn" : "Thêm đoạn", systemImage: "plus") { cuts.append(.init()) }.controlSize(.small)
             }
-            ForEach($cuts) { $cut in
+            ForEach(cuts) { cut in
                 HStack(spacing: 8) {
-                    TextField("Từ", text: $cut.from, prompt: Text("Từ đầu"))
+                    TextField("Từ", text: field(cut.id, \.from), prompt: Text("Từ đầu"))
                     Text("đến").foregroundStyle(.secondary)
-                    TextField("Đến", text: $cut.to, prompt: Text("Tới hết"))
+                    TextField("Đến", text: field(cut.id, \.to), prompt: Text("Tới hết"))
                     Button { cuts.removeAll { $0.id == cut.id } } label: { Image(systemName: "xmark").frame(width: 20, height: 20).contentShape(.rect) }
                         .buttonStyle(.borderless).help("Bỏ đoạn này").accessibilityLabel("Bỏ đoạn này")
                 }
